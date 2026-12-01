@@ -1,0 +1,42 @@
+name: Freehaven 自动领取
+
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    env:
+      WORK_DIR: freehaven
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout private repo
+        uses: actions/checkout@v4
+        with:
+          repository: yeye296/Auto-Renew-Scripts
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: scripts
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # - name: 🛠️ 安装依赖
+      #   working-directory: scripts/${{ env.WORK_DIR }}
+      #   run: pip install "requests[socks]" -q
+
+      - name: 🎮 执行每日领取
+        timeout-minutes: 15
+        working-directory: scripts/${{ env.WORK_DIR }}
+        env:
+          USERNAME: ${{ secrets.FREEHAVEN_EMAIL }}
+          PASSWORD: ${{ secrets.FREEHAVEN_PASSWORD }}
+          PYTHONUNBUFFERED: "1"
+          PYTHONIOENCODING: utf-8
+        run: python app.py
