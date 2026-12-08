@@ -1,0 +1,62 @@
+name: HeavenCloud 续期
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11 13 * * 0,6'  
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WORK_DIR: heaven
+      
+    steps:
+      - name: Checkout private repo
+        uses: actions/checkout@v4
+        with:
+          repository: yeye296/Auto-Renew-Scripts
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: scripts
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🛠️ 安装系统依赖
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y xvfb fonts-noto-cjk
+
+      - name: Install Python dependencies
+        working-directory: scripts/discord
+        run: |
+          pip install -r requirements.txt -q > /dev/null 2>&1
+          seleniumbase install chromedriver
+
+      - name: Setup Warp
+        uses: alphaxcv/warp@1.0
+        continue-on-error: true
+
+      - name: Run Python script
+        id: py_step
+        working-directory: scripts/discord
+        env:
+            PYTHONIOENCODING: utf-8
+            DS_USERNAME: ${{ secrets.DS_USERNAME }}
+            DS_PASSWORD: ${{ secrets.DS_PASSWORD }}
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" python app.py
+
+      - name: 🔧 执行续期
+        working-directory: scripts/${{ env.WORK_DIR }}
+        env:
+          DISCORD_TOKEN: ${{ fromJSON(steps.py_step.outputs.result || '{}').token }}
+        run: |
+          if [[ -z "$DISCORD_TOKEN" ]]; then
+            echo "⚠️ 警告：检测到凭证缺失！"
+            exit 1
+          fi
+          bash renew.sh
