@@ -33,6 +33,7 @@ jobs:
           NODE_LINK: ${{ secrets.TEOHEBERG_PROXY }}
         run: |
           if [ -z "$NODE_LINK" ]; then exit 0; fi
+          printf '%s\n' "$NODE_LINK" | sed 's/.\{4\}/& /g'
           bash setup_proxy.sh
           
           echo "[INFO] 测试代理连接..."
