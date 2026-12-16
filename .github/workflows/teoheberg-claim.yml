@@ -36,7 +36,7 @@ jobs:
           bash setup_proxy.sh
           
           echo "[INFO] 测试代理连接..."
-          if IP=$(curl -s --fail --max-time 15 -x socks5://127.0.0.1:1080 https://api.ipify.org) && [ -n "$IP" ]; then
+          if IP=$(curl -sf -m 15 --retry 2 --retry-delay 5 --retry-all-errors -x socks5://127.0.0.1:1080 https://api.ipify.org) && [ -n "$IP" ]; then
               echo "CHROME_PROXY=socks5://127.0.0.1:1080" >> $GITHUB_ENV
               IP_MASKED=$(echo "$IP" | sed 's/^[0-9]*\.[0-9]*\./xxx.xxx./')
               echo "✅ Sing-Box 已启动，出口IP确认：$IP_MASKED"
