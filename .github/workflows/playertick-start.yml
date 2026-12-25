@@ -1,0 +1,42 @@
+name: Auto Start PlayerTick
+
+on:
+  # schedule:
+  #   - cron: '13 */4 * * *'
+  workflow_dispatch:
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    env:
+      WORK_DIR: playertick
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout private repo
+        uses: actions/checkout@v4
+        with:
+          repository: yeye296/Auto-Renew-Scripts
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: scripts
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🛠️ 安装依赖
+        working-directory: scripts/${{ env.WORK_DIR }}
+        run: pip install 'requests>=2.31,<3' 'websocket-client>=1.7,<2' -q
+
+      - name: 🎮 执行自动启动
+        timeout-minutes: 5
+        working-directory: scripts/${{ env.WORK_DIR }}
+        env:
+          API_KEY: ${{ secrets.PLAYERTICK_API_KEY }}
+          SERVER_ID: ${{ secrets.PLAYERTICK_SERVER_ID }}
+          PYTHONUNBUFFERED: "1"
+          PYTHONIOENCODING: utf-8
+        run: python app.py
