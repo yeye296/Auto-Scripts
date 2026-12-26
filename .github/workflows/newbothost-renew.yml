@@ -61,6 +61,7 @@ jobs:
       #     echo -n "出口 IP: " && curl -s https://api.ipify.org && echo
 
       - name: 🌐 设置 mihomo 家宽代理
+        working-directory: scripts/utils
         continue-on-error: true
         env:
           SUB_URL: ${{ secrets.SUB_URL }}
