@@ -29,11 +29,7 @@ jobs:
 
       - name: 🛠️ 安装依赖
         working-directory: scripts/${{ env.WORK_DIR }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python -m pip install --quiet 'camoufox'
-          python -m camoufox fetch
+        run: bash build.sh > /dev/null 2>&1
 
       - name: 🟡 Setup Official WARP Proxy (纯 SOCKS5 模式)
         run: |
@@ -64,7 +60,7 @@ jobs:
           PASSWORD: ${{ secrets.OBSDN_PASSWORD }}
           # SERVER_ID: "xxx"
           # CHROME_PROXY: "socks5://127.0.0.1:40000"
-        run: python app.py
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" python -u app.py
 
       - name: 上传截图产物
         if: always()
