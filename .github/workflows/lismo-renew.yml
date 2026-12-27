@@ -1,0 +1,43 @@
+name: Lismo Renew
+
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    env:
+      WORK_DIR: lismo
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout private repo
+        uses: actions/checkout@v4
+        with:
+          repository: yeye296/Auto-Renew-Scripts
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: scripts
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🛠️ 安装依赖
+        working-directory: scripts/${{ env.WORK_DIR }}
+        run: pip install 'requests>=2.32,<3' 'beautifulsoup4>=4.12,<5' -q
+
+      - name: 🎮 执行续期任务
+        timeout-minutes: 5
+        working-directory: scripts/${{ env.WORK_DIR }}
+        env:
+          PYTHONUNBUFFERED: "1"
+          PYTHONIOENCODING: utf-8
+          USERNAME: ${{ secrets.LISMO_EMAIL }}
+          PASSWORD: ${{ secrets.LISMO_PASSWORD }}
+          SERVER_ID: ${{ secrets.LISMO_SERVER_ID }}
+        run: python app.py
