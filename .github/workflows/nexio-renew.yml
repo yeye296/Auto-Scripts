@@ -85,6 +85,8 @@ jobs:
           SPEED_TEST_TIMEOUT: "10"
           TARGET_CHECK_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js"
           TARGET_CHECK_COUNT: "2"
+          # 自定义失败触发热切换的日志关键词（支持逗号分隔；也支持在脚本顶部直接改多行列表）
+          PROXY_ERROR_KEYWORDS: "Turnstile失败,Turnstile未通过,未能成功解决挑战"
         run: |
           bash setup_mihomo.sh
           [ -f /tmp/mihomo-proxy/proxy.env ] && source /tmp/mihomo-proxy/proxy.env
