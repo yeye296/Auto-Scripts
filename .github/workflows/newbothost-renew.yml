@@ -60,6 +60,12 @@ jobs:
       #     done
       #     echo -n "出口 IP: " && curl -s https://api.ipify.org && echo
 
+      # - name: 🌐 连接 VPNGate (绕过机房 IP 限制)
+      #   working-directory: scripts/utils
+      #   env:
+      #     NODE_LINK: ${{ secrets.NEW_BOT_PROXY }}
+      #   run: bash setup_vpn.sh
+
       # - name: 🚀 运行续期脚本
       #   timeout-minutes: 15
       #   working-directory: scripts/${{ env.WORK_DIR }}
@@ -75,20 +81,18 @@ jobs:
           SUB_URL: ${{ secrets.SUB_URL }}
           COUNTRY_PRIORITY: "日本,韩国,美国"
           INCLUDE_OTHER_COUNTRIES: "false"
+          NEED_VERIFIED_NODES: "3"
           MIN_SPEED_KBPS: "120"
           SPEED_TEST_TIMEOUT: "10"
-          # 建议把 "https://你的目标网站" 换成你真正要续期的网站 URL；也可只保留后面那个 Turnstile 地址
           TARGET_CHECK_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js"
+          TARGET_CHECK_COUNT: "2"
         run: |
           bash setup_mihomo.sh
           [ -f /tmp/mihomo-proxy/proxy.env ] && source /tmp/mihomo-proxy/proxy.env
           if [ "${IS_PROXY:-false}" = "true" ]; then
-            echo "✅ 代理已就绪，设置 CHROME_PROXY=${PROXY_SERVER}"
             echo "CHROME_PROXY=${PROXY_SERVER}" >> "$GITHUB_ENV"
           else
             echo "⚠️ 代理未启用，当前处于直连模式"
-            # 若无代理时希望直接失败退出，取消下面注释即可：
-            # exit 1
           fi
 
       - name: 🚀 运行续期脚本
@@ -103,7 +107,7 @@ jobs:
             START_LINES=$(wc -l < /tmp/mihomo-proxy/mihomo.log 2>/dev/null || echo 0)
 
             set +e
-            timeout 300 xvfb-run --auto-servernum python3 app.py 2>&1 | tee /tmp/app_run.log
+            timeout 240 xvfb-run --auto-servernum python3 app.py 2>&1 | tee /tmp/app_run.log
             EXIT_CODE=${PIPESTATUS[0]}
             set -e
 
