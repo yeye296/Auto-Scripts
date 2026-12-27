@@ -71,11 +71,13 @@ jobs:
 
       - name: 🌐 设置 mihomo 家宽代理
         working-directory: scripts/utils
-        # continue-on-error: true
         env:
           SUB_URL: ${{ secrets.SUB_URL }}
           COUNTRY_PRIORITY: "日本,韩国,美国"
           INCLUDE_OTHER_COUNTRIES: "false"
+          MIN_SPEED_KBPS: "200"
+          SPEED_TEST_TIMEOUT: "6"
+          TARGET_CHECK_URL: ""   # 如果有目标登录/首页 URL，建议填上防 403/封 IP
         run: |
           bash setup_mihomo.sh
           [ -f /tmp/mihomo-proxy/proxy.env ] && source /tmp/mihomo-proxy/proxy.env
@@ -83,8 +85,6 @@ jobs:
             echo "CHROME_PROXY=${PROXY_SERVER}" >> "$GITHUB_ENV"
           else
             echo "⚠️ 代理未启用，当前处于直连模式"
-            # 若无代理时希望直接失败退出，取消下面注释即可：
-            # exit 1
           fi
 
       - name: 🚀 运行续期脚本
