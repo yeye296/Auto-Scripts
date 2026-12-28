@@ -55,69 +55,21 @@ jobs:
       #     done
       #     echo -n "出口 IP: " && curl -s https://api.ipify.org && echo
 
-      # - name: 🌐 连接 VPNGate (绕过机房 IP 限制)
-      #   working-directory: scripts/utils
-      #   env:
-      #     NODE_LINK: ${{ secrets.FRIDAY_PROXY }}
-      #   run: bash setup_vpn.sh
-
-      # - name: Run renew script
-      #   timeout-minutes: 15
-      #   working-directory: scripts/${{ env.WORK_DIR }}
-      #   env:
-      #       PYTHONUNBUFFERED: "1"
-      #   run: |
-      #     stdbuf -oL xvfb-run -a python -u app.py 2>&1 && rc=0 || rc=$?
-      #     echo "脚本执行完毕，退出码: $rc"
-      #     exit $rc
-
-      - name: 🌐 设置 mihomo 家宽代理
+      - name: 🌐 连接 VPNGate (绕过机房 IP 限制)
         working-directory: scripts/utils
         env:
-          SUB_URL: ${{ secrets.SUB_URL }}
-          COUNTRY_PRIORITY: "日本,韩国,美国"
-          INCLUDE_OTHER_COUNTRIES: "false"
-          NEED_VERIFIED_NODES: "3"
-          MIN_SPEED_KBPS: "120"
-          SPEED_TEST_TIMEOUT: "10"
-          TARGET_CHECK_URL: "https://fridaydev.fr/services,https://challenges.cloudflare.com/turnstile/v0/api.js"
-          TARGET_CHECK_COUNT: "2"
-          # 自定义失败触发热切换的日志关键词（支持逗号分隔；也支持在脚本顶部直接改多行列表）
-          PROXY_ERROR_KEYWORDS: "Turnstile失败,Turnstile未通过,未能成功解决挑战"
-        run: |
-          bash setup_mihomo.sh
-          [ -f /tmp/mihomo-proxy/proxy.env ] && source /tmp/mihomo-proxy/proxy.env
-          if [ "${IS_PROXY:-false}" = "true" ]; then
-            echo "CHROME_PROXY=${PROXY_SERVER}" >> "$GITHUB_ENV"
-          else
-            echo "⚠️ 代理未启用，当前处于直连模式"
-          fi
+          NODE_LINK: ${{ secrets.FRIDAY_PROXY }}
+        run: bash setup_vpn.sh
 
-      - name: 🚀 运行续期脚本
+      - name: Run renew script
         timeout-minutes: 15
         working-directory: scripts/${{ env.WORK_DIR }}
         env:
-          PYTHONUNBUFFERED: "1"
+            PYTHONUNBUFFERED: "1"
         run: |
-          for i in 1 2 3; do
-            echo "🚀 第 ${i}/3 次运行续期脚本..."
-            START_LINES=$(wc -l < /tmp/mihomo-proxy/mihomo.log 2>/dev/null || echo 0)
-
-            set +e
-            timeout 240 xvfb-run -a python -u app.py 2>&1 | tee /tmp/app_run.log
-            EXIT_CODE=${PIPESTATUS[0]}
-            set -e
-
-            [ "$EXIT_CODE" -eq 0 ] && exit 0
-            pkill -f chromedriver 2>/dev/null || true
-            pkill -f chrome 2>/dev/null || true
-
-            if [ "$i" -lt 3 ] && python3 /tmp/mihomo-proxy/switch_node.py \
-                --exit-code "$EXIT_CODE" --log-file /tmp/app_run.log --mihomo-lines "$START_LINES"; then
-              continue
-            fi
-            exit "$EXIT_CODE"
-          done
+          stdbuf -oL xvfb-run -a python -u app.py 2>&1 && rc=0 || rc=$?
+          echo "脚本执行完毕，退出码: $rc"
+          exit $rc
           
       - name: Commit and Push Cookie Update
         if: always()
