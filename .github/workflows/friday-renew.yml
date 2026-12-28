@@ -80,7 +80,7 @@ jobs:
           NEED_VERIFIED_NODES: "3"
           MIN_SPEED_KBPS: "120"
           SPEED_TEST_TIMEOUT: "10"
-          TARGET_CHECK_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js"
+          TARGET_CHECK_URL: "https://fridaydev.fr/services,https://challenges.cloudflare.com/turnstile/v0/api.js"
           TARGET_CHECK_COUNT: "2"
           # 自定义失败触发热切换的日志关键词（支持逗号分隔；也支持在脚本顶部直接改多行列表）
           PROXY_ERROR_KEYWORDS: "Turnstile失败,Turnstile未通过,未能成功解决挑战"
