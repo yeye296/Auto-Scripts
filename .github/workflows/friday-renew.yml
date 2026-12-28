@@ -32,38 +32,92 @@ jobs:
         working-directory: scripts/${{ env.WORK_DIR }}
         run: bash build.sh > /dev/null 2>&1
 
-      - name: 启用 WARP
-        uses: fscarmen/warp-on-actions@v1.3
-        with:
-          stack: dual
-          mode: client
+      # - name: 启用 WARP
+      #   uses: fscarmen/warp-on-actions@v1.3
+      #   with:
+      #     stack: dual
+      #     mode: client
 
-      - name: 配置 DNS 并验证 WARP
+      # - name: 配置 DNS 并验证 WARP
+      #   run: |
+      #     set -euo pipefail
+      #     sudo systemctl stop systemd-resolved 2>/dev/null || true
+      #     sudo systemctl disable systemd-resolved 2>/dev/null || true
+      #     sudo rm -f /etc/resolv.conf
+      #     echo -e "nameserver 1.1.1.1\nnameserver 8.8.8.8" | sudo tee /etc/resolv.conf
+      #     sudo chattr +i /etc/resolv.conf 2>/dev/null || true
+      #     sleep 3
+      #     for i in {1..30}; do
+      #       status=$(curl -s --max-time 5 https://www.cloudflare.com/cdn-cgi/trace | grep -oP 'warp=\K\w+' || echo unknown)
+      #       [[ "$status" =~ ^(on|plus)$ ]] && echo "WARP 已连接" && break
+      #       echo "WARP 连接中... ($i/30)"
+      #       sleep 2
+      #     done
+      #     echo -n "出口 IP: " && curl -s https://api.ipify.org && echo
+
+      # - name: 🌐 连接 VPNGate (绕过机房 IP 限制)
+      #   working-directory: scripts/utils
+      #   env:
+      #     NODE_LINK: ${{ secrets.FRIDAY_PROXY }}
+      #   run: bash setup_vpn.sh
+
+      # - name: Run renew script
+      #   timeout-minutes: 15
+      #   working-directory: scripts/${{ env.WORK_DIR }}
+      #   env:
+      #       PYTHONUNBUFFERED: "1"
+      #   run: |
+      #     stdbuf -oL xvfb-run -a python -u app.py 2>&1 && rc=0 || rc=$?
+      #     echo "脚本执行完毕，退出码: $rc"
+      #     exit $rc
+
+      - name: 🌐 设置 mihomo 家宽代理
+        working-directory: scripts/utils
+        env:
+          SUB_URL: ${{ secrets.SUB_URL }}
+          COUNTRY_PRIORITY: "日本,韩国,美国"
+          INCLUDE_OTHER_COUNTRIES: "false"
+          NEED_VERIFIED_NODES: "3"
+          MIN_SPEED_KBPS: "120"
+          SPEED_TEST_TIMEOUT: "10"
+          TARGET_CHECK_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js"
+          TARGET_CHECK_COUNT: "2"
+          # 自定义失败触发热切换的日志关键词（支持逗号分隔；也支持在脚本顶部直接改多行列表）
+          PROXY_ERROR_KEYWORDS: "Turnstile失败,Turnstile未通过,未能成功解决挑战"
         run: |
-          set -euo pipefail
-          sudo systemctl stop systemd-resolved 2>/dev/null || true
-          sudo systemctl disable systemd-resolved 2>/dev/null || true
-          sudo rm -f /etc/resolv.conf
-          echo -e "nameserver 1.1.1.1\nnameserver 8.8.8.8" | sudo tee /etc/resolv.conf
-          sudo chattr +i /etc/resolv.conf 2>/dev/null || true
-          sleep 3
-          for i in {1..30}; do
-            status=$(curl -s --max-time 5 https://www.cloudflare.com/cdn-cgi/trace | grep -oP 'warp=\K\w+' || echo unknown)
-            [[ "$status" =~ ^(on|plus)$ ]] && echo "WARP 已连接" && break
-            echo "WARP 连接中... ($i/30)"
-            sleep 2
-          done
-          echo -n "出口 IP: " && curl -s https://api.ipify.org && echo
+          bash setup_mihomo.sh
+          [ -f /tmp/mihomo-proxy/proxy.env ] && source /tmp/mihomo-proxy/proxy.env
+          if [ "${IS_PROXY:-false}" = "true" ]; then
+            echo "CHROME_PROXY=${PROXY_SERVER}" >> "$GITHUB_ENV"
+          else
+            echo "⚠️ 代理未启用，当前处于直连模式"
+          fi
 
-      - name: Run renew script
+      - name: 🚀 运行续期脚本
         timeout-minutes: 15
         working-directory: scripts/${{ env.WORK_DIR }}
         env:
-            PYTHONUNBUFFERED: "1"
+          PYTHONUNBUFFERED: "1"
         run: |
-          stdbuf -oL xvfb-run -a python -u app.py 2>&1 && rc=0 || rc=$?
-          echo "脚本执行完毕，退出码: $rc"
-          exit $rc
+          for i in 1 2 3; do
+            echo "🚀 第 ${i}/3 次运行续期脚本..."
+            START_LINES=$(wc -l < /tmp/mihomo-proxy/mihomo.log 2>/dev/null || echo 0)
+
+            set +e
+            timeout 240 xvfb-run -a python -u app.py 2>&1 | tee /tmp/app_run.log
+            EXIT_CODE=${PIPESTATUS[0]}
+            set -e
+
+            [ "$EXIT_CODE" -eq 0 ] && exit 0
+            pkill -f chromedriver 2>/dev/null || true
+            pkill -f chrome 2>/dev/null || true
+
+            if [ "$i" -lt 3 ] && python3 /tmp/mihomo-proxy/switch_node.py \
+                --exit-code "$EXIT_CODE" --log-file /tmp/app_run.log --mihomo-lines "$START_LINES"; then
+              continue
+            fi
+            exit "$EXIT_CODE"
+          done
           
       - name: Commit and Push Cookie Update
         if: always()
