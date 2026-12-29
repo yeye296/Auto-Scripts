@@ -2,7 +2,7 @@ name: Lismo Renew
 
 on:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '37 22 * * *'
   workflow_dispatch:
 
 jobs:
