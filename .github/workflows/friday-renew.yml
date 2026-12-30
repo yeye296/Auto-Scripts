@@ -63,7 +63,7 @@ jobs:
         env:
             PYTHONUNBUFFERED: "1"
         run: |
-          stdbuf -oL xvfb-run -a python -u app.py 2>&1 && rc=0 || rc=$?
+          stdbuf -oL xvfb-run -a --server-args="-screen 0 1920x1080x24" python -u app.py 2>&1 && rc=0 || rc=$?
           echo "脚本执行完毕，退出码: $rc"
           exit $rc
           
